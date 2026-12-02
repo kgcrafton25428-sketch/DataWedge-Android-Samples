@@ -34,6 +34,18 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import android.content.ContentValues;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.widget.Toast;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 
 public class MainActivity extends AppCompatActivity {
 
@@ -446,6 +458,7 @@ public class MainActivity extends AppCompatActivity {
 
         final ImageView img = new ImageView(getApplicationContext());
         img.setImageBitmap(bitmap);
+        saveCapturedImage(bitmap); // <-- Saves the image automatically on every capture
         showInUI(null, img);
     }
 
@@ -484,5 +497,58 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void saveCapturedImage(Bitmap bitmap) {
+        if (bitmap == null) return;
+
+        String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
+        String fileName = "FreeForm_" + timeStamp + ".jpg";
+
+        try {
+            OutputStream fos = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Images.Media.DISPLAY_NAME, fileName);
+                values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/FreeFormCaptures");
+                values.put(MediaStore.Images.Media.IS_PENDING, 1);
+
+                android.net.Uri collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+                android.net.Uri imageUri = getContentResolver().insert(collection, values);
+
+                if (imageUri != null) {
+                    fos = getContentResolver().openOutputStream(imageUri);
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 95, fos);
+                    if (fos != null) fos.close();
+
+                    values.clear();
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0);
+                    getContentResolver().update(imageUri, values, null, null);
+                }
+            } else {
+                File storageDir = new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "FreeFormCaptures");
+                if (!storageDir.exists()) storageDir.mkdirs();
+                File imageFile = new File(storageDir, fileName);
+                fos = new FileOutputStream(imageFile);
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 95, fos);
+                fos.flush();
+                fos.close();
+            }
+
+            runOnUiThread(() -> Toast.makeText(
+                    MainActivity.this,
+                    "Saved: Pictures/FreeFormCaptures/" + fileName,
+                    Toast.LENGTH_SHORT
+            ).show());
+        } catch (Exception e) {
+            e.printStackTrace();
+            runOnUiThread(() -> Toast.makeText(
+                    MainActivity.this,
+                    "Failed to save image: " + e.getMessage(),
+                    Toast.LENGTH_LONG
+            ).show());
+        }
+    }
+
+    
 }
 
