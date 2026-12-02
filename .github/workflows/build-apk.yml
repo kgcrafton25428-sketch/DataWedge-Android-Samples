@@ -1,0 +1,37 @@
+name: Build FreeForm Image Capture APK
+
+on:
+  push:
+    branches: [ "master", "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Grant execute permission for gradlew
+        working-directory: ./FreeFormImageCaptureSample1
+        run: chmod +x gradlew
+
+      - name: Build Debug APK
+        working-directory: ./FreeFormImageCaptureSample1
+        run: ./gradlew assembleDebug
+
+      - name: Upload Compiled APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreeFormImageCapture-Modified-APK
+          path: FreeFormImageCaptureSample1/app/build/outputs/apk/debug/*.apk
