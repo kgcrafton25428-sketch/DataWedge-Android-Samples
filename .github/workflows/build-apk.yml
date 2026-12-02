@@ -19,16 +19,13 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Grant execute permission for gradlew
         working-directory: ./FreeFormImageCaptureSample1
         run: chmod +x gradlew
 
       - name: Build Debug APK
         working-directory: ./FreeFormImageCaptureSample1
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug --no-daemon
 
       - name: Upload Compiled APK
         uses: actions/upload-artifact@v4
