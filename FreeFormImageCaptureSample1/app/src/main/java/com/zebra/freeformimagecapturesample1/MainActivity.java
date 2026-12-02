@@ -149,6 +149,15 @@ public class MainActivity extends AppCompatActivity {
         moduleContainerDecoderModule.putString("session_timeout", "16000");
         moduleContainerDecoderModule.putString("illumination", "off");
         moduleContainerDecoderModule.putString("decode_and_highlight_barcodes", "3"); //1-off, 2-highlight, 3- decode and highlight
+        
+        // --- ADD THESE LINES TO ALLOW I2OF5 DECODING ---
+        moduleContainerDecoderModule.putString("decoder_i2of5", "true");
+
+        // Highly Recommended: Change the default lengths so you aren't locked to exactly 14-digit barcodes
+        moduleContainerDecoderModule.putString("decoder_i2of5_length1", "6");  // Minimum expected length (e.g. 6 digits)
+        moduleContainerDecoderModule.putString("decoder_i2of5_length2", "55"); // Maximum expected length (e.g. 55 digits)
+        // -----------------------------------------------
+        
         paramSetContainerDecoderModule.putBundle("module_params",moduleContainerDecoderModule);
 
         Bundle paramSetFeedbackModule = new Bundle();
