@@ -403,6 +403,7 @@ public class MainActivity extends AppCompatActivity {
 
                 if (standardBarcode != null && !intent.hasExtra(IntentKeys.DATA_TAG)) {
                     lastScannedBarcode = standardBarcode.replaceAll("[^a-zA-Z0-9_-]", "");
+                    showBarcodeInUI(standardBarcode, symbology);
                     updateProfileStatus("Scanned [" + symbology + "]: " + standardBarcode + "\nSwitching to Image Capture... Pull trigger for photo.");
                     
                     // Switch TC701 to Image Capture mode
@@ -568,6 +569,16 @@ public class MainActivity extends AppCompatActivity {
         Bundle bMain = new Bundle();
         ArrayList<Bundle> bundlePluginConfig = new ArrayList<>();
 
+        // 1. Disable BARCODE input
+        Bundle bConfigBarcode = new Bundle();
+        bConfigBarcode.putString("PLUGIN_NAME", "BARCODE");
+        bConfigBarcode.putString("RESET_CONFIG", "false");
+        Bundle bParamsBarcode = new Bundle();
+        bParamsBarcode.putString("scanner_input_enabled", "false");
+        bConfigBarcode.putBundle("PARAM_LIST", bParamsBarcode);
+        bundlePluginConfig.add(bConfigBarcode);
+
+        // 2. Enable WORKFLOW input
         Bundle bConfigWorkflow = new Bundle();
         bConfigWorkflow.putString("PLUGIN_NAME", "WORKFLOW");
         bConfigWorkflow.putString("RESET_CONFIG", "true");
@@ -619,6 +630,16 @@ public class MainActivity extends AppCompatActivity {
         Bundle bMain = new Bundle();
         ArrayList<Bundle> bundlePluginConfig = new ArrayList<>();
 
+        // 1. Disable WORKFLOW input
+        Bundle bConfigWorkflow = new Bundle();
+        bConfigWorkflow.putString("PLUGIN_NAME", "WORKFLOW");
+        bConfigWorkflow.putString("RESET_CONFIG", "false");
+        Bundle bParamsWorkflow = new Bundle();
+        bParamsWorkflow.putString("workflow_input_enabled", "false");
+        bConfigWorkflow.putBundle("PARAM_LIST", bParamsWorkflow);
+        bundlePluginConfig.add(bConfigWorkflow);
+
+        // 2. Enable BARCODE input
         Bundle bConfigBarcode = new Bundle();
         bConfigBarcode.putString("PLUGIN_NAME", "BARCODE");
         bConfigBarcode.putString("RESET_CONFIG", "false");
@@ -651,7 +672,7 @@ public class MainActivity extends AppCompatActivity {
         if (bitmap == null) return;
 
         String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
-        String fileName = "FreeForm_" + timeStamp + ".jpg";
+        String fileName = "Scan_" + lastScannedBarcode + "_" + timeStamp + ".jpg";
 
         try {
             OutputStream fos = null;
@@ -700,5 +721,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     
+
+    private void showBarcodeInUI(String barcode, String symbology) {
+        runOnUiThread(() -> {
+            layoutRegion.removeAllViews();
+            TextView tv = new TextView(MainActivity.this);
+            tv.setTextSize(18);
+            tv.setText("Scanned Barcode (" + symbology + "):\n" + barcode);
+            layoutRegion.addView(tv);
+        });
+    }
+
 }
+
 
