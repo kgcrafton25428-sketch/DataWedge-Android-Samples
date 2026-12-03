@@ -65,8 +65,14 @@ public class MainActivity extends AppCompatActivity {
         filter.addAction(IntentKeys.NOTIFICATION_ACTION);
         filter.addAction(INTENT_OUTPUT_ACTION);
         filter.addCategory(Intent.CATEGORY_DEFAULT); // Matching DEFAULT category registered
+        
+        if (Build.VERSION.SDK_INT >= 33) { // Android 13 (Tiramisu) or higher
+            registerReceiver(broadcastReceiver, filter, Context.RECEIVER_EXPORTED);
+        } else {
+            registerReceiver(broadcastReceiver, filter);
+        }
+        
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            registerReceiver(broadcastReceiver, filter, RECEIVER_EXPORTED);
             registerUnregisterForNotifications(true, "WORKFLOW_STATUS");
             registerUnregisterForNotifications(true, "SCANNER_STATUS");
         }
