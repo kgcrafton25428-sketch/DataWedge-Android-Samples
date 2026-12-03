@@ -124,7 +124,6 @@ public class MainActivity extends AppCompatActivity {
         void createProfile()
     {
         Bundle bMain = new Bundle();
-        ArrayList<Bundle> bundlePluginConfig = new ArrayList<>();
 
         /*###### 1. Configurations for Standard BARCODE Input (Green Laser Aimer + I2of5) ######*/
         Bundle bConfigBarcode = new Bundle();
@@ -140,7 +139,6 @@ public class MainActivity extends AppCompatActivity {
         bParamsBarcode.putString("picklist", "1");                 
 
         bConfigBarcode.putBundle("PARAM_LIST", bParamsBarcode);
-        bundlePluginConfig.add(bConfigBarcode);
 
         /*###### 2. Configurations for WORKFLOW Input (Free-Form Capture) ######*/
         Bundle bConfigWorkflow = new Bundle();
@@ -169,7 +167,6 @@ public class MainActivity extends AppCompatActivity {
         ArrayList<Bundle> workFlowList = new ArrayList<>();
         workFlowList.add(paramList);
         bConfigWorkflow.putParcelableArrayList("PARAM_LIST", workFlowList);
-        bundlePluginConfig.add(bConfigWorkflow);
 
         /*###### 3. Configurations for Intent Output ######*/
         Bundle bConfigIntent = new Bundle();
@@ -182,9 +179,10 @@ public class MainActivity extends AppCompatActivity {
         bParamsIntent.putInt("intent_delivery", 2); 
         bParamsIntent.putString("intent_use_content_provider", "true");
         bConfigIntent.putBundle("PARAM_LIST", bParamsIntent);
-        bundlePluginConfig.add(bConfigIntent);
 
-        bMain.putParcelableArrayList("PLUGIN_CONFIG", bundlePluginConfig);
+        // --- THE CRITICAL FIX: Put plugins in a Bundle array instead of an ArrayList ---
+        Bundle[] pluginConfigs = new Bundle[] { bConfigBarcode, bConfigWorkflow, bConfigIntent };
+        bMain.putParcelableArray("PLUGIN_CONFIG", pluginConfigs);
 
         /*###### Associate this application to the profile ######*/
         Bundle configApplicationList = new Bundle();
@@ -677,6 +675,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
 }
+
 
 
 
