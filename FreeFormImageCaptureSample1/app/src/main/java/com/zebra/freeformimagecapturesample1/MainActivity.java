@@ -123,30 +123,36 @@ public class MainActivity extends AppCompatActivity {
 
         void createProfile()
     {
+        // STEP 1: Explicitly create the profile entry first so DataWedge registers it
+        Intent iCreate = new Intent();
+        iCreate.setAction("com.symbol.datawedge.api.ACTION");
+        iCreate.setPackage("com.symbol.datawedge");
+        iCreate.putExtra("com.symbol.datawedge.api.CREATE_PROFILE", PROFILE_NAME);
+        sendBroadcast(iCreate);
+
+        // STEP 2: Configure Barcode, Workflow, and Intent Plugins
         Bundle bMain = new Bundle();
 
-        /*###### 1. Configurations for Standard BARCODE Input (Green Laser Aimer + I2of5) ######*/
+        /* 1. Standard Barcode Input (Green Laser Aimer + I2of5 enabled) */
         Bundle bConfigBarcode = new Bundle();
         bConfigBarcode.putString("PLUGIN_NAME", "BARCODE");
         bConfigBarcode.putString("RESET_CONFIG", "true");
-
         Bundle bParamsBarcode = new Bundle();
         bParamsBarcode.putString("scanner_selection", "auto");
-        bParamsBarcode.putString("scanner_input_enabled", "true"); 
-        bParamsBarcode.putString("decoder_i2of5", "true");         
-        bParamsBarcode.putString("decoder_i2of5_length1", "2");    
-        bParamsBarcode.putString("decoder_i2of5_length2", "55");   
-        bParamsBarcode.putString("picklist", "1");                 
-
+        bParamsBarcode.putString("scanner_input_enabled", "true");
+        bParamsBarcode.putString("decoder_i2of5", "true");
+        bParamsBarcode.putString("decoder_i2of5_length1", "2");
+        bParamsBarcode.putString("decoder_i2of5_length2", "55");
+        bParamsBarcode.putString("picklist", "1");
         bConfigBarcode.putBundle("PARAM_LIST", bParamsBarcode);
 
-        /*###### 2. Configurations for WORKFLOW Input (Free-Form Capture) ######*/
+        /* 2. Free-Form Image Capture Workflow */
         Bundle bConfigWorkflow = new Bundle();
         bConfigWorkflow.putString("PLUGIN_NAME", "WORKFLOW");
         bConfigWorkflow.putString("RESET_CONFIG", "true");
         bConfigWorkflow.putString("workflow_input_enabled", "true");
         bConfigWorkflow.putString("selected_workflow_name", "free_form_capture");
-        bConfigWorkflow.putString("workflow_input_source", "1"); 
+        bConfigWorkflow.putString("workflow_input_source", "1"); // 1 = Imager
 
         Bundle paramList = new Bundle();
         paramList.putString("workflow_name", "free_form_capture");
@@ -168,23 +174,22 @@ public class MainActivity extends AppCompatActivity {
         workFlowList.add(paramList);
         bConfigWorkflow.putParcelableArrayList("PARAM_LIST", workFlowList);
 
-        /*###### 3. Configurations for Intent Output ######*/
+        /* 3. Intent Output */
         Bundle bConfigIntent = new Bundle();
-        Bundle bParamsIntent = new Bundle();
         bConfigIntent.putString("PLUGIN_NAME", "INTENT");
         bConfigIntent.putString("RESET_CONFIG", "true");
+        Bundle bParamsIntent = new Bundle();
         bParamsIntent.putString("intent_output_enabled", "true");
         bParamsIntent.putString("intent_action", INTENT_OUTPUT_ACTION);
         bParamsIntent.putString("intent_category", "android.intent.category.DEFAULT");
-        bParamsIntent.putInt("intent_delivery", 2); 
+        bParamsIntent.putInt("intent_delivery", 2); // Broadcast
         bParamsIntent.putString("intent_use_content_provider", "true");
         bConfigIntent.putBundle("PARAM_LIST", bParamsIntent);
 
-        // --- THE CRITICAL FIX: Put plugins in a Bundle array instead of an ArrayList ---
         Bundle[] pluginConfigs = new Bundle[] { bConfigBarcode, bConfigWorkflow, bConfigIntent };
         bMain.putParcelableArray("PLUGIN_CONFIG", pluginConfigs);
 
-        /*###### Associate this application to the profile ######*/
+        /* Associate this app to the profile */
         Bundle configApplicationList = new Bundle();
         configApplicationList.putString("PACKAGE_NAME", getPackageName());
         configApplicationList.putStringArray("ACTIVITY_LIST", new String[]{"*"});
@@ -192,17 +197,17 @@ public class MainActivity extends AppCompatActivity {
 
         bMain.putString("PROFILE_NAME", PROFILE_NAME);
         bMain.putString("PROFILE_ENABLED", "true");
-        bMain.putString("CONFIG_MODE", "OVERWRITE"); 
-        bMain.putString("RESET_CONFIG", "true");
+        bMain.putString("CONFIG_MODE", "UPDATE");
 
         Intent iSetConfig = new Intent();
         iSetConfig.setAction("com.symbol.datawedge.api.ACTION");
         iSetConfig.setPackage("com.symbol.datawedge");
         iSetConfig.putExtra("com.symbol.datawedge.api.SET_CONFIG", bMain);
         iSetConfig.putExtra("SEND_RESULT", "COMPLETE_RESULT");
-        iSetConfig.putExtra("COMMAND_IDENTIFIER", "CREATE_PROFILE");
-        this.sendBroadcast(iSetConfig);
+        iSetConfig.putExtra("COMMAND_IDENTIFIER", "CONFIG_PROFILE");
+        sendBroadcast(iSetConfig);
     }
+
 
     void createProfileOLD()
     {
