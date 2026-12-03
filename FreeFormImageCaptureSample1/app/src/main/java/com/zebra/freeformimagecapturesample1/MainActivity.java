@@ -64,7 +64,7 @@ public class MainActivity extends AppCompatActivity {
         filter.addAction(IntentKeys.RESULT_ACTION);
         filter.addAction(IntentKeys.NOTIFICATION_ACTION);
         filter.addAction(INTENT_OUTPUT_ACTION);
-        filter.addCategory(Intent.CATEGORY_DEFAULT);
+        // filter.addCategory(Intent.CATEGORY_DEFAULT); - Removed category to prevent intent delivery blocking!
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             registerReceiver(broadcastReceiver, filter, RECEIVER_EXPORTED);
             registerUnregisterForNotifications(true, "WORKFLOW_STATUS");
@@ -160,7 +160,7 @@ public class MainActivity extends AppCompatActivity {
         bConfigIntent.putString("RESET_CONFIG", "true");
         bParamsIntent.putString("intent_output_enabled", "true");
         bParamsIntent.putString("intent_action", INTENT_OUTPUT_ACTION);
-        // bParamsIntent.putString("intent_category", "android.intent.category.DEFAULT"); - Removed to prevent category matching blocking
+        // // bParamsIntent.putString("intent_category", "android.intent.category.DEFAULT"); - Removed category matching to ensure plain broadcast delivery - Removed to prevent category matching blocking
         bParamsIntent.putInt("intent_delivery", 2); 
         bParamsIntent.putString("intent_use_content_provider", "true");
         bConfigIntent.putBundle("PARAM_LIST", bParamsIntent);
@@ -259,7 +259,7 @@ public class MainActivity extends AppCompatActivity {
         bConfigIntent.putString("RESET_CONFIG", "true"); //Reset existing configurations of intent output plugin
         bParamsIntent.putString("intent_output_enabled", "true"); //Enable intent output plugin
         bParamsIntent.putString("intent_action", INTENT_OUTPUT_ACTION); //Set the intent action
-        // bParamsIntent.putString("intent_category", "android.intent.category.DEFAULT"); - Removed to prevent category matching blocking //Set a category for intent
+        // // bParamsIntent.putString("intent_category", "android.intent.category.DEFAULT"); - Removed category matching to ensure plain broadcast delivery - Removed to prevent category matching blocking //Set a category for intent
         bParamsIntent.putInt("intent_delivery", 2); // Set intent delivery mechanism, Use "0" for Start Activity, "1" for Start Service, "2" for Broadcast, "3" for start foreground service
         bParamsIntent.putString("intent_use_content_provider", "true"); //Enable content provider
         bConfigIntent.putBundle("PARAM_LIST", bParamsIntent);
