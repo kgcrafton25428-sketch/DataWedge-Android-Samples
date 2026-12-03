@@ -49,6 +49,7 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
+    private String lastScannedBarcode = "NoBarcode";
     TextView txtWorkflowStatus, txtProfileStatus = null;
     LinearLayout layoutRegion = null;
     Button btnClear;
@@ -120,8 +121,65 @@ public class MainActivity extends AppCompatActivity {
         this.sendBroadcast(i);
     }
 
+        void createProfile()
+    {
+        Bundle bMain = new Bundle();
+        ArrayList<Bundle> bundlePluginConfig = new ArrayList<>();
 
-    void createProfile()
+        /*###### 1. Configurations for Standard BARCODE Input (Green Laser Aimer + I2of5) [Start] ######*/
+        Bundle bConfigBarcode = new Bundle();
+        bConfigBarcode.putString("PLUGIN_NAME", "BARCODE");
+        bConfigBarcode.putString("RESET_CONFIG", "true");
+
+        Bundle bParamsBarcode = new Bundle();
+        bParamsBarcode.putString("scanner_selection", "auto");
+        bParamsBarcode.putString("scanner_input_enabled", "true"); // Starts with Laser Barcode Mode ON
+        bParamsBarcode.putString("decoder_i2of5", "true");         // Enable Interleaved 2 of 5
+        bParamsBarcode.putString("decoder_i2of5_length1", "2");    // Allow I2of5 lengths from 2
+        bParamsBarcode.putString("decoder_i2of5_length2", "55");   // up to 55 characters
+        bParamsBarcode.putString("picklist", "1");                 // 1 = Hardware Picklist (Laser reticle targeting)
+
+        bConfigBarcode.putBundle("PARAM_LIST", bParamsBarcode);
+        bundlePluginConfig.add(bConfigBarcode);
+        /*###### Configurations for Standard BARCODE Input [Finish] ######*/
+
+        /*###### 2. Configurations for Intent Output [Start] ######*/
+        Bundle bConfigIntent = new Bundle();
+        Bundle bParamsIntent = new Bundle();
+        bConfigIntent.putString("PLUGIN_NAME", "INTENT");
+        bConfigIntent.putString("RESET_CONFIG", "true");
+        bParamsIntent.putString("intent_output_enabled", "true");
+        bParamsIntent.putString("intent_action", INTENT_OUTPUT_ACTION);
+        bParamsIntent.putString("intent_category", "android.intent.category.DEFAULT");
+        bParamsIntent.putInt("intent_delivery", 2); // Broadcast intent
+        bParamsIntent.putString("intent_use_content_provider", "true");
+        bConfigIntent.putBundle("PARAM_LIST", bParamsIntent);
+        bundlePluginConfig.add(bConfigIntent);
+        /*###### Configurations for Intent Output [Finish] ######*/
+
+        bMain.putParcelableArrayList("PLUGIN_CONFIG", bundlePluginConfig);
+
+        /*###### Associate this application to the profile ######*/
+        Bundle configApplicationList = new Bundle();
+        configApplicationList.putString("PACKAGE_NAME", getPackageName());
+        configApplicationList.putStringArray("ACTIVITY_LIST", new String[]{"*"});
+        bMain.putParcelableArray("APP_LIST", new Bundle[]{ configApplicationList });
+
+        bMain.putString("PROFILE_NAME", PROFILE_NAME);
+        bMain.putString("PROFILE_ENABLED", "true");
+        bMain.putString("CONFIG_MODE", "OVERWRITE"); // OVERWRITE ensures new settings apply without clearing storage!
+        bMain.putString("RESET_CONFIG", "true");
+
+        Intent iSetConfig = new Intent();
+        iSetConfig.setAction("com.symbol.datawedge.api.ACTION");
+        iSetConfig.setPackage("com.symbol.datawedge");
+        iSetConfig.putExtra("com.symbol.datawedge.api.SET_CONFIG", bMain);
+        iSetConfig.putExtra("SEND_RESULT", "COMPLETE_RESULT");
+        iSetConfig.putExtra("COMMAND_IDENTIFIER", "CREATE_PROFILE");
+        this.sendBroadcast(iSetConfig);
+    }
+
+    void createProfileOLD()
     {
 
         Bundle bMain = new Bundle();
@@ -268,71 +326,51 @@ public class MainActivity extends AppCompatActivity {
         this.sendBroadcast(i);
     }
 
-    BroadcastReceiver broadcastReceiver = new BroadcastReceiver() {
+        BroadcastReceiver broadcastReceiver = new BroadcastReceiver() {
         @SuppressLint("Range")
         @Override
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
             Bundle extras = intent.getExtras();
 
-            // Check the profile list returned from the EXTRA_GET_PROFILES_LIST method
-            /* ###### Processing quarried profile list [Start] ###### */
+            /* ###### Processing queried profile list [Start] ###### */
             if (intent.hasExtra(IntentKeys.EXTRA_RESULT_GET_PROFILES_LIST)) {
-
-                String[] profilesList = extras.
-                        getStringArray(IntentKeys.EXTRA_RESULT_GET_PROFILES_LIST);
+                String[] profilesList = extras.getStringArray(IntentKeys.EXTRA_RESULT_GET_PROFILES_LIST);
                 List<String> arrProfileList = Arrays.asList(profilesList);
-                // Check if the profile list contains the DocumentCapture profile
+
                 if (arrProfileList.contains(PROFILE_NAME)) {
                     updateProfileStatus("Profile already exists, not creating the profile");
-                    // Profile exists, no need to create the profile again
                 } else {
-                    // Profile does not exist, create the profile
-                    updateProfileStatus("Profile does not exists. Creating the profile..");
+                    updateProfileStatus("Profile does not exist. Creating the profile..");
                     createProfile();
                 }
             }
             /* ###### Processing queried profile list [Finish] ###### */
 
             /* ###### Processing the result of CREATE_PROFILE [Start] ###### */
-            else if (extras.containsKey(IntentKeys.COMMAND_IDENTIFIER_EXTRA)) {
-
-                // Check if the create profile command succeeded for
-                // Barcode Input and Intent Output modules
+            else if (extras != null && extras.containsKey(IntentKeys.COMMAND_IDENTIFIER_EXTRA)) {
                 if (extras.getString(IntentKeys.COMMAND_IDENTIFIER_EXTRA)
                         .equalsIgnoreCase(IntentKeys.COMMAND_IDENTIFIER_CREATE_PROFILE)) {
                     ArrayList<Bundle> result_list = (ArrayList<Bundle>) extras.get("RESULT_LIST");
                     if (result_list != null && result_list.size() > 0) {
                         boolean allSuccess = true;
                         String resultInfo = "";
-                        // Iterate through the result list for each module
                         for (Bundle result : result_list) {
-                            if (result.getString("RESULT")
-                                    .equalsIgnoreCase(IntentKeys.INTENT_RESULT_CODE_FAILURE)) {
-
-                                // Profile creation failed for the module.
-                                // Getting more information on what failed
+                            if (result.getString("RESULT").equalsIgnoreCase(IntentKeys.INTENT_RESULT_CODE_FAILURE)) {
                                 allSuccess = false;
-                                resultInfo = "Module: " + result
-                                        .getString("MODULE") + "\n"; // Name of the module that failed
-                                resultInfo += "Result code: " + result
-                                        .getString("RESULT_CODE") + "\n"; // Information on the type of the failure
-                                if (result.containsKey("SUB_RESULT_CODE")) // More Information on the failure if exists
-                                    resultInfo += "\tSub Result code: " + result
-                                            .getString("SUB_RESULT_CODE") + "\n";
-
-                                break; // Breaking the loop as there is a failure
+                                resultInfo = "Module: " + result.getString("MODULE") + "\n";
+                                resultInfo += "Result code: " + result.getString("RESULT_CODE") + "\n";
+                                if (result.containsKey("SUB_RESULT_CODE"))
+                                    resultInfo += "\tSub Result code: " + result.getString("SUB_RESULT_CODE") + "\n";
+                                break;
                             } else {
-                                // Profile creation success for the module.
                                 resultInfo = "Module: " + result.getString("MODULE") + "\n";
                                 resultInfo += "Result: " + result.getString("RESULT") + "\n";
                             }
                         }
-
                         if (allSuccess) {
                             updateProfileStatus("Profile created successfully");
                         } else {
-
                             updateProfileStatus("Profile creation failed!\n\n" + resultInfo);
                             deleteProfile();
                         }
@@ -342,15 +380,13 @@ public class MainActivity extends AppCompatActivity {
             /* ###### Processing the result of CREATE_PROFILE [End] ###### */
 
             /* ###### Processing the result of NOTIFICATION_ACTION [Start] ###### */
-            else if (action.equals(IntentKeys.NOTIFICATION_ACTION)) {
-
+            else if (action != null && action.equals(IntentKeys.NOTIFICATION_ACTION)) {
                 if (intent.hasExtra(IntentKeys.NOTIFICATION)) {
                     Bundle b = intent.getBundleExtra(IntentKeys.NOTIFICATION);
-                    String NOTIFICATION_TYPE = b.getString("NOTIFICATION_TYPE");
+                    String NOTIFICATION_TYPE = b != null ? b.getString("NOTIFICATION_TYPE") : null;
                     if (NOTIFICATION_TYPE != null) {
                         switch (NOTIFICATION_TYPE) {
                             case IntentKeys.NOTIFICATION_TYPE_WORKFLOW_STATUS:
-                                //Must register for scanner status notification
                                 String status = b.getString("STATUS");
                                 updateWorkflowStatus(status);
                                 break;
@@ -358,30 +394,44 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
             }
-            else if (action.equalsIgnoreCase(INTENT_OUTPUT_ACTION)) {
 
-                Bundle bundle = intent.getExtras();
-                String jsonData = bundle.getString(IntentKeys.DATA_TAG);
-                try {
-                    JSONArray jsonArray = new JSONArray(jsonData);
-                    for (int i = 0; i < jsonArray.length(); i++) {
-                        JSONObject jsonObject = jsonArray.getJSONObject(i);
-                        if (jsonObject.has(IntentKeys.STRING_DATA_KEY)) {
-                            outputDecodeData(jsonArray);
-                        } else if(jsonObject.has("uri")){
-                            //Image data
-                            String uri = jsonObject.getString("uri");
-                            outputImageData(uri,jsonObject);
-                        }
+            /* ###### Handling Scanned Barcode and Captured Image [MODIFIED] ###### */
+            else if (action != null && action.equalsIgnoreCase(INTENT_OUTPUT_ACTION)) {
+                // 1. Check for standard Barcode scan (Stage 1: Green Laser Aimer)
+                String standardBarcode = intent.getStringExtra("com.symbol.datawedge.data_string");
+                String symbology = intent.getStringExtra("com.symbol.datawedge.label_type");
 
-                    }
-                } catch (Exception ex) {
-                    Log.e(TAG, "Error to receive data: "+ex.getMessage() );
+                if (standardBarcode != null && !intent.hasExtra(IntentKeys.DATA_TAG)) {
+                    lastScannedBarcode = standardBarcode.replaceAll("[^a-zA-Z0-9_-]", "");
+                    updateProfileStatus("Scanned [" + symbology + "]: " + standardBarcode + "\nSwitching to Image Capture... Pull trigger for photo.");
+                    
+                    // Switch TC701 to Image Capture mode
+                    switchToImageCaptureMode();
+                    return;
                 }
 
+                // 2. Check for Workflow Image/Data (Stage 2: Photo Capture)
+                if (intent.hasExtra(IntentKeys.DATA_TAG)) {
+                    String jsonData = intent.getStringExtra(IntentKeys.DATA_TAG);
+                    try {
+                        JSONArray jsonArray = new JSONArray(jsonData);
+                        for (int i = 0; i < jsonArray.length(); i++) {
+                            JSONObject jsonObject = jsonArray.getJSONObject(i);
+                            if (jsonObject.has(IntentKeys.STRING_DATA_KEY)) {
+                                outputDecodeData(jsonArray);
+                            } else if (jsonObject.has("uri")) {
+                                String uri = jsonObject.getString("uri");
+                                outputImageData(uri, jsonObject);
+                            }
+                        }
+                    } catch (Exception ex) {
+                        Log.e(TAG, "Error receiving data: " + ex.getMessage());
+                    }
+                }
             }
         }
     };
+
 
 
     //Output the decode data
@@ -474,6 +524,7 @@ public class MainActivity extends AppCompatActivity {
         final ImageView img = new ImageView(getApplicationContext());
         img.setImageBitmap(bitmap);
         saveCapturedImage(bitmap); // <-- Saves the image automatically on every capture
+        switchToLaserBarcodeMode(); // <-- Restores Green Laser Aimer for the next barcode!
         showInUI(null, img);
     }
 
@@ -512,6 +563,90 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+        // Switches TC701 to Free-Form Image Capture mode after a barcode is scanned
+    private void switchToImageCaptureMode() {
+        Bundle bMain = new Bundle();
+        ArrayList<Bundle> bundlePluginConfig = new ArrayList<>();
+
+        Bundle bConfigWorkflow = new Bundle();
+        bConfigWorkflow.putString("PLUGIN_NAME", "WORKFLOW");
+        bConfigWorkflow.putString("RESET_CONFIG", "true");
+        bConfigWorkflow.putString("workflow_input_enabled", "true");
+        bConfigWorkflow.putString("selected_workflow_name", "free_form_capture");
+        bConfigWorkflow.putString("workflow_input_source", "1"); // 1 = Imager (AC670)
+
+        Bundle paramList = new Bundle();
+        paramList.putString("workflow_name", "free_form_capture");
+        paramList.putString("workflow_input_source", "1");
+
+        Bundle paramSetContainerDecoderModule = new Bundle();
+        paramSetContainerDecoderModule.putString("module", "BarcodeTrackerModule");
+        Bundle moduleContainerDecoderModule = new Bundle();
+        moduleContainerDecoderModule.putString("session_timeout", "16000");
+        moduleContainerDecoderModule.putString("illumination", "off");
+        moduleContainerDecoderModule.putString("decode_and_highlight_barcodes", "3");
+        paramSetContainerDecoderModule.putBundle("module_params", moduleContainerDecoderModule);
+
+        ArrayList<Bundle> paramSetList = new ArrayList<>();
+        paramSetList.add(paramSetContainerDecoderModule);
+        paramList.putParcelableArrayList("workflow_params", paramSetList);
+
+        ArrayList<Bundle> workFlowList = new ArrayList<>();
+        workFlowList.add(paramList);
+        bConfigWorkflow.putParcelableArrayList("PARAM_LIST", workFlowList);
+        bundlePluginConfig.add(bConfigWorkflow);
+
+        bMain.putParcelableArrayList("PLUGIN_CONFIG", bundlePluginConfig);
+        bMain.putString("PROFILE_NAME", PROFILE_NAME);
+        bMain.putString("PROFILE_ENABLED", "true");
+        bMain.putString("CONFIG_MODE", "UPDATE");
+
+        Intent iSetConfig = new Intent();
+        iSetConfig.setAction("com.symbol.datawedge.api.ACTION");
+        iSetConfig.setPackage("com.symbol.datawedge");
+        iSetConfig.putExtra("com.symbol.datawedge.api.SET_CONFIG", bMain);
+        sendBroadcast(iSetConfig);
+
+        runOnUiThread(() -> Toast.makeText(
+                MainActivity.this,
+                "Barcode Scanned (" + lastScannedBarcode + ")! Pull trigger to capture photo.",
+                Toast.LENGTH_SHORT
+        ).show());
+    }
+
+    // Switches TC701 back to Standard Barcode Mode (Green Laser Aimer ON + I2of5) after photo is saved
+    private void switchToLaserBarcodeMode() {
+        Bundle bMain = new Bundle();
+        ArrayList<Bundle> bundlePluginConfig = new ArrayList<>();
+
+        Bundle bConfigBarcode = new Bundle();
+        bConfigBarcode.putString("PLUGIN_NAME", "BARCODE");
+        bConfigBarcode.putString("RESET_CONFIG", "false");
+
+        Bundle bParamsBarcode = new Bundle();
+        bParamsBarcode.putString("scanner_selection", "auto");
+        bParamsBarcode.putString("scanner_input_enabled", "true");
+        bParamsBarcode.putString("decoder_i2of5", "true");
+        bParamsBarcode.putString("decoder_i2of5_length1", "2");
+        bParamsBarcode.putString("decoder_i2of5_length2", "55");
+        bParamsBarcode.putString("picklist", "1");
+
+        bConfigBarcode.putBundle("PARAM_LIST", bParamsBarcode);
+        bundlePluginConfig.add(bConfigBarcode);
+
+        bMain.putParcelableArrayList("PLUGIN_CONFIG", bundlePluginConfig);
+        bMain.putString("PROFILE_NAME", PROFILE_NAME);
+        bMain.putString("PROFILE_ENABLED", "true");
+        bMain.putString("CONFIG_MODE", "UPDATE");
+
+        Intent iSetConfig = new Intent();
+        iSetConfig.setAction("com.symbol.datawedge.api.ACTION");
+        iSetConfig.setPackage("com.symbol.datawedge");
+        iSetConfig.putExtra("com.symbol.datawedge.api.SET_CONFIG", bMain);
+        sendBroadcast(iSetConfig);
+    }
+
+    
     private void saveCapturedImage(Bitmap bitmap) {
         if (bitmap == null) return;
 
