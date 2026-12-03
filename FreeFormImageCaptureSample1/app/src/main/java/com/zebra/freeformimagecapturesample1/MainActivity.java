@@ -191,7 +191,7 @@ public class MainActivity extends AppCompatActivity {
 
         bMain.putString("PROFILE_NAME", PROFILE_NAME);
         bMain.putString("PROFILE_ENABLED", "true");
-        bMain.putString("CONFIG_MODE", "UPDATE"); // Use UPDATE mode after explicit creation
+        bMain.putString("CONFIG_MODE", "OVERWRITE"); // Overwrite to guarantee clean configuration!
         bMain.putString("RESET_CONFIG", "true");
 
         Intent iSetConfig = new Intent();
