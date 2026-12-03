@@ -119,6 +119,8 @@ public class MainActivity extends AppCompatActivity {
         bParamsBarcode.putString("decoder_i2of5_length1", "2");    
         bParamsBarcode.putString("decoder_i2of5_length2", "55");   
         bParamsBarcode.putString("picklist", "1");                 
+        bParamsBarcode.putString("aim_mode", "on");                 // Force physical laser aimer ON during trigger pull
+        bParamsBarcode.putString("illumination_mode", "auto");      // Force illumination LED to light up target                 
 
         bConfigBarcode.putBundle("PARAM_LIST", bParamsBarcode);
 
@@ -174,7 +176,6 @@ public class MainActivity extends AppCompatActivity {
         // Put plugins in a ParcelableArrayList to match Zebra techdocs perfectly!
         ArrayList<Bundle> pluginConfigsList = new ArrayList<>();
         pluginConfigsList.add(bConfigBarcode);
-        pluginConfigsList.add(bConfigWorkflow);
         pluginConfigsList.add(bConfigIntent);
         pluginConfigsList.add(bConfigKeystroke);
         bMain.putParcelableArrayList("PLUGIN_CONFIG", pluginConfigsList);
@@ -187,7 +188,7 @@ public class MainActivity extends AppCompatActivity {
 
         bMain.putString("PROFILE_NAME", PROFILE_NAME);
         bMain.putString("PROFILE_ENABLED", "true");
-        bMain.putString("CONFIG_MODE", "CREATE_IF_NOT_EXIST"); // Creates and configures atomically!
+        bMain.putString("CONFIG_MODE", "OVERWRITE"); // Completely overwrites and rebuilds the profile to clear any defaults!
         bMain.putString("RESET_CONFIG", "true");
 
         Intent iSetConfig = new Intent();
@@ -674,6 +675,5 @@ public class MainActivity extends AppCompatActivity {
     }
 
 }
-
 
 
