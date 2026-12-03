@@ -126,24 +126,52 @@ public class MainActivity extends AppCompatActivity {
         Bundle bMain = new Bundle();
         ArrayList<Bundle> bundlePluginConfig = new ArrayList<>();
 
-        /*###### 1. Configurations for Standard BARCODE Input (Green Laser Aimer + I2of5) [Start] ######*/
+        /*###### 1. Configurations for Standard BARCODE Input (Green Laser Aimer + I2of5) ######*/
         Bundle bConfigBarcode = new Bundle();
         bConfigBarcode.putString("PLUGIN_NAME", "BARCODE");
         bConfigBarcode.putString("RESET_CONFIG", "true");
 
         Bundle bParamsBarcode = new Bundle();
         bParamsBarcode.putString("scanner_selection", "auto");
-        bParamsBarcode.putString("scanner_input_enabled", "true"); // Starts with Laser Barcode Mode ON
-        bParamsBarcode.putString("decoder_i2of5", "true");         // Enable Interleaved 2 of 5
-        bParamsBarcode.putString("decoder_i2of5_length1", "2");    // Allow I2of5 lengths from 2
-        bParamsBarcode.putString("decoder_i2of5_length2", "55");   // up to 55 characters
-        bParamsBarcode.putString("picklist", "1");                 // 1 = Hardware Picklist (Laser reticle targeting)
+        bParamsBarcode.putString("scanner_input_enabled", "true"); 
+        bParamsBarcode.putString("decoder_i2of5", "true");         
+        bParamsBarcode.putString("decoder_i2of5_length1", "2");    
+        bParamsBarcode.putString("decoder_i2of5_length2", "55");   
+        bParamsBarcode.putString("picklist", "1");                 
 
         bConfigBarcode.putBundle("PARAM_LIST", bParamsBarcode);
         bundlePluginConfig.add(bConfigBarcode);
-        /*###### Configurations for Standard BARCODE Input [Finish] ######*/
 
-        /*###### 2. Configurations for Intent Output [Start] ######*/
+        /*###### 2. Configurations for WORKFLOW Input (Free-Form Capture) ######*/
+        Bundle bConfigWorkflow = new Bundle();
+        bConfigWorkflow.putString("PLUGIN_NAME", "WORKFLOW");
+        bConfigWorkflow.putString("RESET_CONFIG", "true");
+        bConfigWorkflow.putString("workflow_input_enabled", "true");
+        bConfigWorkflow.putString("selected_workflow_name", "free_form_capture");
+        bConfigWorkflow.putString("workflow_input_source", "1"); 
+
+        Bundle paramList = new Bundle();
+        paramList.putString("workflow_name", "free_form_capture");
+        paramList.putString("workflow_input_source", "1");
+
+        Bundle paramSetContainerDecoderModule = new Bundle();
+        paramSetContainerDecoderModule.putString("module", "BarcodeTrackerModule");
+        Bundle moduleContainerDecoderModule = new Bundle();
+        moduleContainerDecoderModule.putString("session_timeout", "16000");
+        moduleContainerDecoderModule.putString("illumination", "off");
+        moduleContainerDecoderModule.putString("decode_and_highlight_barcodes", "3");
+        paramSetContainerDecoderModule.putBundle("module_params", moduleContainerDecoderModule);
+
+        ArrayList<Bundle> paramSetList = new ArrayList<>();
+        paramSetList.add(paramSetContainerDecoderModule);
+        paramList.putParcelableArrayList("workflow_params", paramSetList);
+
+        ArrayList<Bundle> workFlowList = new ArrayList<>();
+        workFlowList.add(paramList);
+        bConfigWorkflow.putParcelableArrayList("PARAM_LIST", workFlowList);
+        bundlePluginConfig.add(bConfigWorkflow);
+
+        /*###### 3. Configurations for Intent Output ######*/
         Bundle bConfigIntent = new Bundle();
         Bundle bParamsIntent = new Bundle();
         bConfigIntent.putString("PLUGIN_NAME", "INTENT");
@@ -151,11 +179,10 @@ public class MainActivity extends AppCompatActivity {
         bParamsIntent.putString("intent_output_enabled", "true");
         bParamsIntent.putString("intent_action", INTENT_OUTPUT_ACTION);
         bParamsIntent.putString("intent_category", "android.intent.category.DEFAULT");
-        bParamsIntent.putInt("intent_delivery", 2); // Broadcast intent
+        bParamsIntent.putInt("intent_delivery", 2); 
         bParamsIntent.putString("intent_use_content_provider", "true");
         bConfigIntent.putBundle("PARAM_LIST", bParamsIntent);
         bundlePluginConfig.add(bConfigIntent);
-        /*###### Configurations for Intent Output [Finish] ######*/
 
         bMain.putParcelableArrayList("PLUGIN_CONFIG", bundlePluginConfig);
 
@@ -167,7 +194,7 @@ public class MainActivity extends AppCompatActivity {
 
         bMain.putString("PROFILE_NAME", PROFILE_NAME);
         bMain.putString("PROFILE_ENABLED", "true");
-        bMain.putString("CONFIG_MODE", "OVERWRITE"); // OVERWRITE ensures new settings apply without clearing storage!
+        bMain.putString("CONFIG_MODE", "OVERWRITE"); 
         bMain.putString("RESET_CONFIG", "true");
 
         Intent iSetConfig = new Intent();
@@ -401,9 +428,8 @@ public class MainActivity extends AppCompatActivity {
                 String standardBarcode = intent.getStringExtra("com.symbol.datawedge.data_string");
                 String symbology = intent.getStringExtra("com.symbol.datawedge.label_type");
 
-                if (standardBarcode != null) {
+                if (standardBarcode != null && !intent.hasExtra(IntentKeys.DATA_TAG)) {
                     lastScannedBarcode = standardBarcode.replaceAll("[^a-zA-Z0-9_-]", "");
-                    showBarcodeInUI(standardBarcode, symbology);
                     updateProfileStatus("Scanned [" + symbology + "]: " + standardBarcode + "\nSwitching to Image Capture... Pull trigger for photo.");
                     
                     // Switch TC701 to Image Capture mode
@@ -419,9 +445,7 @@ public class MainActivity extends AppCompatActivity {
                         for (int i = 0; i < jsonArray.length(); i++) {
                             JSONObject jsonObject = jsonArray.getJSONObject(i);
                             if (jsonObject.has(IntentKeys.STRING_DATA_KEY)) {
-                                String barcodeVal = jsonObject.getString(IntentKeys.STRING_DATA_KEY);
-                                String symbologyVal = jsonObject.optString("barcodetype", "Barcode");
-                                showBarcodeInUI(barcodeVal, symbologyVal);
+                                outputDecodeData(jsonArray);
                             } else if (jsonObject.has("uri")) {
                                 String uri = jsonObject.getString("uri");
                                 outputImageData(uri, jsonObject);
@@ -566,59 +590,12 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-        // Switches TC701 to Free-Form Image Capture mode after a barcode is scanned
-    private void switchToImageCaptureMode() {
-        Bundle bMain = new Bundle();
-        ArrayList<Bundle> bundlePluginConfig = new ArrayList<>();
-
-        // 1. Disable BARCODE input
-        Bundle bConfigBarcode = new Bundle();
-        bConfigBarcode.putString("PLUGIN_NAME", "BARCODE");
-        bConfigBarcode.putString("RESET_CONFIG", "false");
-        Bundle bParamsBarcode = new Bundle();
-        bParamsBarcode.putString("scanner_input_enabled", "false");
-        bConfigBarcode.putBundle("PARAM_LIST", bParamsBarcode);
-        bundlePluginConfig.add(bConfigBarcode);
-
-        // 2. Enable WORKFLOW input
-        Bundle bConfigWorkflow = new Bundle();
-        bConfigWorkflow.putString("PLUGIN_NAME", "WORKFLOW");
-        bConfigWorkflow.putString("RESET_CONFIG", "true");
-        bConfigWorkflow.putString("workflow_input_enabled", "true");
-        bConfigWorkflow.putString("selected_workflow_name", "free_form_capture");
-        bConfigWorkflow.putString("workflow_input_source", "1"); // 1 = Imager (AC670)
-
-        Bundle paramList = new Bundle();
-        paramList.putString("workflow_name", "free_form_capture");
-        paramList.putString("workflow_input_source", "1");
-
-        Bundle paramSetContainerDecoderModule = new Bundle();
-        paramSetContainerDecoderModule.putString("module", "BarcodeTrackerModule");
-        Bundle moduleContainerDecoderModule = new Bundle();
-        moduleContainerDecoderModule.putString("session_timeout", "16000");
-        moduleContainerDecoderModule.putString("illumination", "off");
-        moduleContainerDecoderModule.putString("decode_and_highlight_barcodes", "3");
-        paramSetContainerDecoderModule.putBundle("module_params", moduleContainerDecoderModule);
-
-        ArrayList<Bundle> paramSetList = new ArrayList<>();
-        paramSetList.add(paramSetContainerDecoderModule);
-        paramList.putParcelableArrayList("workflow_params", paramSetList);
-
-        ArrayList<Bundle> workFlowList = new ArrayList<>();
-        workFlowList.add(paramList);
-        bConfigWorkflow.putParcelableArrayList("PARAM_LIST", workFlowList);
-        bundlePluginConfig.add(bConfigWorkflow);
-
-        bMain.putParcelableArrayList("PLUGIN_CONFIG", bundlePluginConfig);
-        bMain.putString("PROFILE_NAME", PROFILE_NAME);
-        bMain.putString("PROFILE_ENABLED", "true");
-        bMain.putString("CONFIG_MODE", "UPDATE");
-
-        Intent iSetConfig = new Intent();
-        iSetConfig.setAction("com.symbol.datawedge.api.ACTION");
-        iSetConfig.setPackage("com.symbol.datawedge");
-        iSetConfig.putExtra("com.symbol.datawedge.api.SET_CONFIG", bMain);
-        sendBroadcast(iSetConfig);
+        private void switchToImageCaptureMode() {
+        Intent i = new Intent();
+        i.setAction("com.symbol.datawedge.api.ACTION");
+        i.setPackage("com.symbol.datawedge");
+        i.putExtra("com.symbol.datawedge.api.SWITCH_DATACAPTURE", "WORKFLOW");
+        sendBroadcast(i);
 
         runOnUiThread(() -> Toast.makeText(
                 MainActivity.this,
@@ -627,49 +604,14 @@ public class MainActivity extends AppCompatActivity {
         ).show());
     }
 
-    // Switches TC701 back to Standard Barcode Mode (Green Laser Aimer ON + I2of5) after photo is saved
     private void switchToLaserBarcodeMode() {
-        Bundle bMain = new Bundle();
-        ArrayList<Bundle> bundlePluginConfig = new ArrayList<>();
-
-        // 1. Disable WORKFLOW input
-        Bundle bConfigWorkflow = new Bundle();
-        bConfigWorkflow.putString("PLUGIN_NAME", "WORKFLOW");
-        bConfigWorkflow.putString("RESET_CONFIG", "false");
-        Bundle bParamsWorkflow = new Bundle();
-        bParamsWorkflow.putString("workflow_input_enabled", "false");
-        bConfigWorkflow.putBundle("PARAM_LIST", bParamsWorkflow);
-        bundlePluginConfig.add(bConfigWorkflow);
-
-        // 2. Enable BARCODE input
-        Bundle bConfigBarcode = new Bundle();
-        bConfigBarcode.putString("PLUGIN_NAME", "BARCODE");
-        bConfigBarcode.putString("RESET_CONFIG", "false");
-
-        Bundle bParamsBarcode = new Bundle();
-        bParamsBarcode.putString("scanner_selection", "auto");
-        bParamsBarcode.putString("scanner_input_enabled", "true");
-        bParamsBarcode.putString("decoder_i2of5", "true");
-        bParamsBarcode.putString("decoder_i2of5_length1", "2");
-        bParamsBarcode.putString("decoder_i2of5_length2", "55");
-        bParamsBarcode.putString("picklist", "1");
-
-        bConfigBarcode.putBundle("PARAM_LIST", bParamsBarcode);
-        bundlePluginConfig.add(bConfigBarcode);
-
-        bMain.putParcelableArrayList("PLUGIN_CONFIG", bundlePluginConfig);
-        bMain.putString("PROFILE_NAME", PROFILE_NAME);
-        bMain.putString("PROFILE_ENABLED", "true");
-        bMain.putString("CONFIG_MODE", "UPDATE");
-
-        Intent iSetConfig = new Intent();
-        iSetConfig.setAction("com.symbol.datawedge.api.ACTION");
-        iSetConfig.setPackage("com.symbol.datawedge");
-        iSetConfig.putExtra("com.symbol.datawedge.api.SET_CONFIG", bMain);
-        sendBroadcast(iSetConfig);
+        Intent i = new Intent();
+        i.setAction("com.symbol.datawedge.api.ACTION");
+        i.setPackage("com.symbol.datawedge");
+        i.putExtra("com.symbol.datawedge.api.SWITCH_DATACAPTURE", "BARCODE");
+        sendBroadcast(i);
     }
 
-    
     private void saveCapturedImage(Bitmap bitmap) {
         if (bitmap == null) return;
 
@@ -735,6 +677,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
 }
+
+
 
 
 
