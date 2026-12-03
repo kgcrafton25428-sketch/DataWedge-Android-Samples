@@ -401,7 +401,7 @@ public class MainActivity extends AppCompatActivity {
                 String standardBarcode = intent.getStringExtra("com.symbol.datawedge.data_string");
                 String symbology = intent.getStringExtra("com.symbol.datawedge.label_type");
 
-                if (standardBarcode != null && !intent.hasExtra(IntentKeys.DATA_TAG)) {
+                if (standardBarcode != null) {
                     lastScannedBarcode = standardBarcode.replaceAll("[^a-zA-Z0-9_-]", "");
                     showBarcodeInUI(standardBarcode, symbology);
                     updateProfileStatus("Scanned [" + symbology + "]: " + standardBarcode + "\nSwitching to Image Capture... Pull trigger for photo.");
@@ -419,7 +419,9 @@ public class MainActivity extends AppCompatActivity {
                         for (int i = 0; i < jsonArray.length(); i++) {
                             JSONObject jsonObject = jsonArray.getJSONObject(i);
                             if (jsonObject.has(IntentKeys.STRING_DATA_KEY)) {
-                                outputDecodeData(jsonArray);
+                                String barcodeVal = jsonObject.getString(IntentKeys.STRING_DATA_KEY);
+                                String symbologyVal = jsonObject.optString("barcodetype", "Barcode");
+                                showBarcodeInUI(barcodeVal, symbologyVal);
                             } else if (jsonObject.has("uri")) {
                                 String uri = jsonObject.getString("uri");
                                 outputImageData(uri, jsonObject);
@@ -733,5 +735,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
 }
+
 
 
