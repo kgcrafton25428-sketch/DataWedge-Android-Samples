@@ -101,19 +101,7 @@ public class MainActivity extends AppCompatActivity {
     }
         void createProfile()
     {
-        updateProfileStatus("Sending CREATE_PROFILE intent...");
-        Intent iCreate = new Intent();
-        iCreate.setAction("com.symbol.datawedge.api.ACTION");
-        iCreate.setPackage("com.symbol.datawedge");
-        iCreate.putExtra("com.symbol.datawedge.api.CREATE_PROFILE", PROFILE_NAME);
-        iCreate.putExtra("SEND_RESULT", "COMPLETE_RESULT");
-        iCreate.putExtra("COMMAND_IDENTIFIER", "CREATE_PROFILE");
-        sendBroadcast(iCreate);
-    }
-
-    void configureProfile()
-    {
-        updateProfileStatus("Profile entry created. Configuring plugins...");
+        updateProfileStatus("Configuring DataWedge profile...");
         Bundle bMain = new Bundle();
 
         /*###### 1. Configurations for Standard BARCODE Input (Green Laser Aimer + I2of5) ######*/
@@ -191,7 +179,7 @@ public class MainActivity extends AppCompatActivity {
 
         bMain.putString("PROFILE_NAME", PROFILE_NAME);
         bMain.putString("PROFILE_ENABLED", "true");
-        bMain.putString("CONFIG_MODE", "OVERWRITE"); // Overwrite to guarantee clean configuration!
+        bMain.putString("CONFIG_MODE", "CREATE_IF_NOT_EXIST"); // Creates and configures atomically!
         bMain.putString("RESET_CONFIG", "true");
 
         Intent iSetConfig = new Intent();
@@ -606,7 +594,6 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 }
-
 
 
 
