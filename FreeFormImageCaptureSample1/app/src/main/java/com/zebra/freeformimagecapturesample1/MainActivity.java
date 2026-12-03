@@ -621,17 +621,13 @@ public class MainActivity extends AppCompatActivity {
                 "Barcode Scanned (" + lastScannedBarcode + ")! Pull trigger to capture photo.",
                 Toast.LENGTH_SHORT
         ).show());
-    }
-
-    private void switchToLaserBarcodeMode() {
+    }\n\n    private void switchToLaserBarcodeMode() {
         Intent i = new Intent();
         i.setAction("com.symbol.datawedge.api.ACTION");
         i.setPackage("com.symbol.datawedge");
         i.putExtra("com.symbol.datawedge.api.SWITCH_DATACAPTURE", "BARCODE");
         sendBroadcast(i);
-    }
-
-    private void saveCapturedImage(Bitmap bitmap) {
+    }\n\n    private void saveCapturedImage(Bitmap bitmap) {
         if (bitmap == null) return;
 
         String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
@@ -695,18 +691,15 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-
-    private void showBarcodeInUI(String barcode, String symbology) {
-        runOnUiThread(() -> {
-            layoutRegion.removeAllViews();
-            TextView tv = new TextView(MainActivity.this);
-            tv.setTextSize(18);
-            tv.setText("Scanned Barcode (" + symbology + "):\n" + barcode);
-            layoutRegion.addView(tv);
-        });
-    }
-
 }
+
+
+
+
+
+
+
+
 
 
 
