@@ -123,6 +123,14 @@ public class MainActivity extends AppCompatActivity {
 
         void createProfile()
     {
+        // STEP 1: Explicitly create the profile entry first so DataWedge database registers it
+        Intent iCreate = new Intent();
+        iCreate.setAction("com.symbol.datawedge.api.ACTION");
+        iCreate.setPackage("com.symbol.datawedge");
+        iCreate.putExtra("com.symbol.datawedge.api.CREATE_PROFILE", PROFILE_NAME);
+        sendBroadcast(iCreate);
+
+        // STEP 2: Configure the created profile using SET_CONFIG with UPDATE mode
         Bundle bMain = new Bundle();
 
         /*###### 1. Configurations for Standard BARCODE Input (Green Laser Aimer + I2of5) ######*/
@@ -200,7 +208,7 @@ public class MainActivity extends AppCompatActivity {
 
         bMain.putString("PROFILE_NAME", PROFILE_NAME);
         bMain.putString("PROFILE_ENABLED", "true");
-        bMain.putString("CONFIG_MODE", "OVERWRITE"); 
+        bMain.putString("CONFIG_MODE", "UPDATE"); // Use UPDATE mode after explicit creation
         bMain.putString("RESET_CONFIG", "true");
 
         Intent iSetConfig = new Intent();
@@ -208,7 +216,7 @@ public class MainActivity extends AppCompatActivity {
         iSetConfig.setPackage("com.symbol.datawedge");
         iSetConfig.putExtra("com.symbol.datawedge.api.SET_CONFIG", bMain);
         iSetConfig.putExtra("SEND_RESULT", "COMPLETE_RESULT");
-        iSetConfig.putExtra("COMMAND_IDENTIFIER", "CREATE_PROFILE");
+        iSetConfig.putExtra("COMMAND_IDENTIFIER", "CONFIG_PROFILE");
         this.sendBroadcast(iSetConfig);
     }
 
@@ -383,7 +391,9 @@ public class MainActivity extends AppCompatActivity {
             /* ###### Processing the result of CREATE_PROFILE [Start] ###### */
             else if (extras != null && extras.containsKey(IntentKeys.COMMAND_IDENTIFIER_EXTRA)) {
                 if (extras.getString(IntentKeys.COMMAND_IDENTIFIER_EXTRA)
-                        .equalsIgnoreCase(IntentKeys.COMMAND_IDENTIFIER_CREATE_PROFILE)) {
+                        .equalsIgnoreCase(IntentKeys.COMMAND_IDENTIFIER_CREATE_PROFILE) ||
+                    extras.getString(IntentKeys.COMMAND_IDENTIFIER_EXTRA)
+                        .equalsIgnoreCase("CONFIG_PROFILE")) {
                     ArrayList<Bundle> result_list = (ArrayList<Bundle>) extras.get("RESULT_LIST");
                     if (result_list != null && result_list.size() > 0) {
                         boolean allSuccess = true;
@@ -436,6 +446,7 @@ public class MainActivity extends AppCompatActivity {
 
                 if (standardBarcode != null && !intent.hasExtra(IntentKeys.DATA_TAG)) {
                     lastScannedBarcode = standardBarcode.replaceAll("[^a-zA-Z0-9_-]", "");
+                    showBarcodeInUI(standardBarcode, symbology);
                     updateProfileStatus("Scanned [" + symbology + "]: " + standardBarcode + "\nSwitching to Image Capture... Pull trigger for photo.");
                     
                     // Switch TC701 to Image Capture mode
@@ -451,7 +462,9 @@ public class MainActivity extends AppCompatActivity {
                         for (int i = 0; i < jsonArray.length(); i++) {
                             JSONObject jsonObject = jsonArray.getJSONObject(i);
                             if (jsonObject.has(IntentKeys.STRING_DATA_KEY)) {
-                                outputDecodeData(jsonArray);
+                                String barcodeVal = jsonObject.getString(IntentKeys.STRING_DATA_KEY);
+                                String symbologyVal = jsonObject.optString("barcodetype", "Barcode");
+                                showBarcodeInUI(barcodeVal, symbologyVal);
                             } else if (jsonObject.has("uri")) {
                                 String uri = jsonObject.getString("uri");
                                 outputImageData(uri, jsonObject);
@@ -596,7 +609,7 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-        private void switchToImageCaptureMode() {
+    private void switchToImageCaptureMode() {
         Intent i = new Intent();
         i.setAction("com.symbol.datawedge.api.ACTION");
         i.setPackage("com.symbol.datawedge");
@@ -682,7 +695,25 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+
+    private void showBarcodeInUI(String barcode, String symbology) {
+        runOnUiThread(() -> {
+            layoutRegion.removeAllViews();
+            TextView tv = new TextView(MainActivity.this);
+            tv.setTextSize(18);
+            tv.setText("Scanned Barcode (" + symbology + "):\n" + barcode);
+            layoutRegion.addView(tv);
+        });
+    }
+
 }
+
+
+
+
+
+
+
 
 
 
