@@ -101,18 +101,26 @@ public class MainActivity extends AppCompatActivity {
     }
         void createProfile()
     {
-        // STEP 1: Explicitly create the profile entry first so DataWedge database registers it
+        updateProfileStatus("Sending CREATE_PROFILE intent...");
         Intent iCreate = new Intent();
         iCreate.setAction("com.symbol.datawedge.api.ACTION");
         iCreate.setPackage("com.symbol.datawedge");
         iCreate.putExtra("com.symbol.datawedge.api.CREATE_PROFILE", PROFILE_NAME);
+        iCreate.putExtra("SEND_RESULT", "COMPLETE_RESULT");
+        iCreate.putExtra("COMMAND_IDENTIFIER", "CREATE_PROFILE");
         sendBroadcast(iCreate);
-        // STEP 2: Configure the created profile using SET_CONFIG with UPDATE mode
+    }
+
+    void configureProfile()
+    {
+        updateProfileStatus("Profile entry created. Configuring plugins...");
         Bundle bMain = new Bundle();
+
         /*###### 1. Configurations for Standard BARCODE Input (Green Laser Aimer + I2of5) ######*/
         Bundle bConfigBarcode = new Bundle();
         bConfigBarcode.putString("PLUGIN_NAME", "BARCODE");
         bConfigBarcode.putString("RESET_CONFIG", "true");
+
         Bundle bParamsBarcode = new Bundle();
         bParamsBarcode.putString("scanner_selection", "auto");
         bParamsBarcode.putString("scanner_input_enabled", "true"); 
@@ -120,7 +128,9 @@ public class MainActivity extends AppCompatActivity {
         bParamsBarcode.putString("decoder_i2of5_length1", "2");    
         bParamsBarcode.putString("decoder_i2of5_length2", "55");   
         bParamsBarcode.putString("picklist", "1");                 
+
         bConfigBarcode.putBundle("PARAM_LIST", bParamsBarcode);
+
         /*###### 2. Configurations for WORKFLOW Input (Free-Form Capture) ######*/
         Bundle bConfigWorkflow = new Bundle();
         bConfigWorkflow.putString("PLUGIN_NAME", "WORKFLOW");
@@ -128,9 +138,11 @@ public class MainActivity extends AppCompatActivity {
         bConfigWorkflow.putString("workflow_input_enabled", "true");
         bConfigWorkflow.putString("selected_workflow_name", "free_form_capture");
         bConfigWorkflow.putString("workflow_input_source", "1"); 
+
         Bundle paramList = new Bundle();
         paramList.putString("workflow_name", "free_form_capture");
         paramList.putString("workflow_input_source", "1");
+
         Bundle paramSetContainerDecoderModule = new Bundle();
         paramSetContainerDecoderModule.putString("module", "BarcodeTrackerModule");
         Bundle moduleContainerDecoderModule = new Bundle();
@@ -138,12 +150,15 @@ public class MainActivity extends AppCompatActivity {
         moduleContainerDecoderModule.putString("illumination", "off");
         moduleContainerDecoderModule.putString("decode_and_highlight_barcodes", "3");
         paramSetContainerDecoderModule.putBundle("module_params", moduleContainerDecoderModule);
+
         ArrayList<Bundle> paramSetList = new ArrayList<>();
         paramSetList.add(paramSetContainerDecoderModule);
         paramList.putParcelableArrayList("workflow_params", paramSetList);
+
         ArrayList<Bundle> workFlowList = new ArrayList<>();
         workFlowList.add(paramList);
         bConfigWorkflow.putParcelableArrayList("PARAM_LIST", workFlowList);
+
         /*###### 3. Configurations for Intent Output ######*/
         Bundle bConfigIntent = new Bundle();
         Bundle bParamsIntent = new Bundle();
@@ -155,6 +170,7 @@ public class MainActivity extends AppCompatActivity {
         bParamsIntent.putInt("intent_delivery", 2); 
         bParamsIntent.putString("intent_use_content_provider", "true");
         bConfigIntent.putBundle("PARAM_LIST", bParamsIntent);
+
         /*###### 4. Configurations for Keystroke Output (Explicitly disabling it) ######*/
         Bundle bConfigKeystroke = new Bundle();
         bConfigKeystroke.putString("PLUGIN_NAME", "KEYSTROKE");
@@ -162,18 +178,22 @@ public class MainActivity extends AppCompatActivity {
         Bundle bParamsKeystroke = new Bundle();
         bParamsKeystroke.putString("keystroke_output_enabled", "false"); // Disables typing/keystrokes
         bConfigKeystroke.putBundle("PARAM_LIST", bParamsKeystroke);
+
         // Put plugins in a Bundle array including the disabled Keystroke config
         Bundle[] pluginConfigs = new Bundle[] { bConfigBarcode, bConfigWorkflow, bConfigIntent, bConfigKeystroke };
         bMain.putParcelableArray("PLUGIN_CONFIG", pluginConfigs);
+
         /*###### Associate this application to the profile ######*/
         Bundle configApplicationList = new Bundle();
         configApplicationList.putString("PACKAGE_NAME", getPackageName());
         configApplicationList.putStringArray("ACTIVITY_LIST", new String[]{"*"});
         bMain.putParcelableArray("APP_LIST", new Bundle[]{ configApplicationList });
+
         bMain.putString("PROFILE_NAME", PROFILE_NAME);
         bMain.putString("PROFILE_ENABLED", "true");
         bMain.putString("CONFIG_MODE", "UPDATE"); // Use UPDATE mode after explicit creation
         bMain.putString("RESET_CONFIG", "true");
+
         Intent iSetConfig = new Intent();
         iSetConfig.setAction("com.symbol.datawedge.api.ACTION");
         iSetConfig.setPackage("com.symbol.datawedge");
@@ -182,6 +202,7 @@ public class MainActivity extends AppCompatActivity {
         iSetConfig.putExtra("COMMAND_IDENTIFIER", "CONFIG_PROFILE");
         this.sendBroadcast(iSetConfig);
     }
+
     void createProfileOLD()
     {
         Bundle bMain = new Bundle();
