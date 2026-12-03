@@ -28,6 +28,9 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import android.hardware.Camera;
+import android.graphics.BitmapFactory;
+import android.graphics.SurfaceTexture;
 import android.content.ContentValues;
 import android.os.Build;
 import android.os.Environment;
@@ -390,10 +393,10 @@ public class MainActivity extends AppCompatActivity {
                 if (standardBarcode != null && !intent.hasExtra(IntentKeys.DATA_TAG)) {
                     lastScannedBarcode = standardBarcode.replaceAll("[^a-zA-Z0-9_-]", "");
                     showBarcodeInUI(standardBarcode, symbology);
-                    updateProfileStatus("Scanned [" + symbology + "]: " + standardBarcode + "\nSwitching to Image Capture... Pull trigger for photo.");
+                    updateProfileStatus("Scanned: " + standardBarcode + ". Capturing automatic photo...");
                     
-                    // Switch TC701 to Image Capture mode
-                    switchToImageCaptureMode();
+                    // Capture photo in background automatically!
+                    takeBackgroundPhoto();
                     return;
                 }
                 // 2. Check for Workflow Image/Data (Stage 2: Photo Capture)
@@ -599,9 +602,78 @@ public class MainActivity extends AppCompatActivity {
             layoutRegion.addView(tv);
         });
     }
+
+    private void takeBackgroundPhoto() {
+        runOnUiThread(() -> {
+            try {
+                int numCameras = Camera.getNumberOfCameras();
+                if (numCameras == 0) {
+                    Toast.makeText(MainActivity.this, "No device camera found!", Toast.LENGTH_LONG).show();
+                    return;
+                }
+
+                // Open the default rear camera
+                final Camera camera = Camera.open(0);
+                Camera.Parameters params = camera.getParameters();
+                
+                // Set continuous focus if supported
+                List<String> focusModes = params.getSupportedFocusModes();
+                if (focusModes != null && focusModes.contains(Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE)) {
+                    params.setFocusMode(Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE);
+                }
+                camera.setParameters(params);
+
+                // Dummy SurfaceTexture is required by Android to start preview without showing on screen
+                camera.setPreviewTexture(new SurfaceTexture(10));
+                camera.startPreview();
+
+                // Small delay to allow auto-focus to stabilize
+                new android.os.Handler().postDelayed(() -> {
+                    try {
+                        camera.takePicture(null, null, new Camera.PictureCallback() {
+                            @Override
+                            public void onPictureTaken(byte[] data, Camera cam) {
+                                try {
+                                    Bitmap bitmap = BitmapFactory.decodeByteArray(data, 0, data.length);
+                                    if (bitmap != null) {
+                                        saveCapturedImage(bitmap);
+                                        
+                                        // Render the captured photo on UI
+                                        final ImageView img = new ImageView(getApplicationContext());
+                                        img.setImageBitmap(bitmap);
+                                        showInUI(null, img);
+                                    }
+                                } catch (Exception e) {
+                                    e.printStackTrace();
+                                } finally {
+                                    try {
+                                        cam.stopPreview();
+                                        cam.release();
+                                    } catch (Exception ex) {
+                                        ex.printStackTrace();
+                                    }
+                                }
+                            }
+                        });
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                        try {
+                            camera.stopPreview();
+                            camera.release();
+                        } catch (Exception ex) {
+                            ex.printStackTrace();
+                        }
+                    }
+                }, 500); // 500ms stabilization delay
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                Toast.makeText(MainActivity.this, "Camera error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
 }
-
-
 
 
 
