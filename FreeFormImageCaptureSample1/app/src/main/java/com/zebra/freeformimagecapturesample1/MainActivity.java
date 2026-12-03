@@ -135,7 +135,8 @@ public class MainActivity extends AppCompatActivity {
         paramSetContainerDecoderModule.putString("module", "BarcodeTrackerModule");
         Bundle moduleContainerDecoderModule = new Bundle();
         moduleContainerDecoderModule.putString("session_timeout", "16000");
-        moduleContainerDecoderModule.putString("illumination", "off");
+        moduleContainerDecoderModule.putString("illumination", "auto"); // Turns on auto-illumination
+        moduleContainerDecoderModule.putString("aimer", "on");             // Turns on physical green laser aimer hardware
         moduleContainerDecoderModule.putString("decode_and_highlight_barcodes", "3");
         paramSetContainerDecoderModule.putBundle("module_params", moduleContainerDecoderModule);
 
@@ -214,7 +215,8 @@ public class MainActivity extends AppCompatActivity {
         paramSetContainerDecoderModule.putString("module","BarcodeTrackerModule");
         Bundle moduleContainerDecoderModule = new Bundle();
         moduleContainerDecoderModule.putString("session_timeout", "16000");
-        moduleContainerDecoderModule.putString("illumination", "off");
+        moduleContainerDecoderModule.putString("illumination", "auto"); // Turns on auto-illumination
+        moduleContainerDecoderModule.putString("aimer", "on");             // Turns on physical green laser aimer hardware
         moduleContainerDecoderModule.putString("decode_and_highlight_barcodes", "3"); //1-off, 2-highlight, 3- decode and highlight
         // --- FORCE PHYSICAL LASER AIMER ---
         moduleContainerDecoderModule.putString("aimer", "on");             // Turn on the physical aimer hardware
