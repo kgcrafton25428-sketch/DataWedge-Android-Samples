@@ -160,9 +160,9 @@ public class MainActivity extends AppCompatActivity {
         bConfigIntent.putString("RESET_CONFIG", "true");
         bParamsIntent.putString("intent_output_enabled", "true");
         bParamsIntent.putString("intent_action", INTENT_OUTPUT_ACTION);
-        // // bParamsIntent.putString("intent_category", "android.intent.category.DEFAULT"); - Removed category matching to ensure plain broadcast delivery - Removed to prevent category matching blocking
-        bParamsIntent.putInt("intent_delivery", 2); 
-        bParamsIntent.putString("intent_use_content_provider", "true");
+        bParamsIntent.putString("intent_category", "android.intent.category.DEFAULT"); // Explicit category binding
+        bParamsIntent.putString("intent_delivery", "2"); // Crucial: Must be String "2" (Broadcast), NOT putInt(..., 2)!
+        bParamsIntent.putString("intent_use_content_provider", "false"); // Crucial: Disable Content Provider for standard scans so barcode string loads directly!
         bConfigIntent.putBundle("PARAM_LIST", bParamsIntent);
 
         /*###### 4. Configurations for Keystroke Output (Explicitly disabling it) ######*/
@@ -675,5 +675,4 @@ public class MainActivity extends AppCompatActivity {
     }
 
 }
-
 
