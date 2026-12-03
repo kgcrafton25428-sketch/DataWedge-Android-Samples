@@ -414,7 +414,9 @@ public class MainActivity extends AppCompatActivity {
                         if (allSuccess) {
                             updateProfileStatus("Profile created successfully");
                         } else {
-                            updateProfileStatus("Profile creation failed!\n\n" + resultInfo);
+                            updateProfileStatus("Profile creation failed!
+
+" + resultInfo);
                             deleteProfile();
                         }
                     }
@@ -621,13 +623,17 @@ public class MainActivity extends AppCompatActivity {
                 "Barcode Scanned (" + lastScannedBarcode + ")! Pull trigger to capture photo.",
                 Toast.LENGTH_SHORT
         ).show());
-    }\n\n    private void switchToLaserBarcodeMode() {
+    }
+
+    private void switchToLaserBarcodeMode() {
         Intent i = new Intent();
         i.setAction("com.symbol.datawedge.api.ACTION");
         i.setPackage("com.symbol.datawedge");
         i.putExtra("com.symbol.datawedge.api.SWITCH_DATACAPTURE", "BARCODE");
         sendBroadcast(i);
-    }\n\n    private void saveCapturedImage(Bitmap bitmap) {
+    }
+
+    private void saveCapturedImage(Bitmap bitmap) {
         if (bitmap == null) return;
 
         String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
@@ -692,21 +698,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
