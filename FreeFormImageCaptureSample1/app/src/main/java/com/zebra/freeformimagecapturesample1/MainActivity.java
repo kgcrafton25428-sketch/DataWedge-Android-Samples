@@ -150,10 +150,11 @@ public class MainActivity extends AppCompatActivity {
         moduleContainerDecoderModule.putString("illumination", "off");
         moduleContainerDecoderModule.putString("decode_and_highlight_barcodes", "3"); //1-off, 2-highlight, 3- decode and highlight
 
-        // --- CONFIGURE LASER AIMER & ILLUMINATION ---
-        moduleContainerDecoderModule.putString("aimer", "on");            // Turns ON the laser crosshair/dot
-        moduleContainerDecoderModule.putString("illumination", "auto");   // Automatically lights up dark spaces
-        // --------------------------------------------
+        // --- FORCE PHYSICAL LASER AIMER ---
+        moduleContainerDecoderModule.putString("aimer", "on");             // Turn on the physical aimer hardware
+        moduleContainerDecoderModule.putString("aimer_mode", "one_pass");   // "one_pass" or "continuous" forces hardware reticle firing
+        moduleContainerDecoderModule.putString("illumination", "auto");     // Turn on auto illumination
+        // ----------------------------------
         
         // --- ADD THESE LINES TO ALLOW I2OF5 DECODING ---
         moduleContainerDecoderModule.putString("decoder_i2of5", "true");
