@@ -167,9 +167,13 @@ public class MainActivity extends AppCompatActivity {
         bParamsKeystroke.putString("keystroke_output_enabled", "false"); // Disables typing/keystrokes
         bConfigKeystroke.putBundle("PARAM_LIST", bParamsKeystroke);
 
-        // Put plugins in a Bundle array including the disabled Keystroke config
-        Bundle[] pluginConfigs = new Bundle[] { bConfigBarcode, bConfigWorkflow, bConfigIntent, bConfigKeystroke };
-        bMain.putParcelableArray("PLUGIN_CONFIG", pluginConfigs);
+        // Put plugins in a ParcelableArrayList to match Zebra techdocs perfectly!
+        ArrayList<Bundle> pluginConfigsList = new ArrayList<>();
+        pluginConfigsList.add(bConfigBarcode);
+        pluginConfigsList.add(bConfigWorkflow);
+        pluginConfigsList.add(bConfigIntent);
+        pluginConfigsList.add(bConfigKeystroke);
+        bMain.putParcelableArrayList("PLUGIN_CONFIG", pluginConfigsList);
 
         /*###### Associate this application to the profile ######*/
         Bundle configApplicationList = new Bundle();
