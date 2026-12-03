@@ -188,7 +188,7 @@ public class MainActivity extends AppCompatActivity {
 
         bMain.putString("PROFILE_NAME", PROFILE_NAME);
         bMain.putString("PROFILE_ENABLED", "true");
-        bMain.putString("CONFIG_MODE", "OVERWRITE"); // Completely overwrites and rebuilds the profile to clear any defaults!
+        bMain.putString("CONFIG_MODE", "CREATE_IF_NOT_EXIST"); // Creates and configures atomically!
         bMain.putString("RESET_CONFIG", "true");
 
         Intent iSetConfig = new Intent();
